@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
     private final View[] pages = new View[3];
     private LiquidBar bar;
     private GlassButton searchBtn;
+    private boolean pixel;
     private final List<Animator> aurora = new ArrayList<>();
     private int tabIndex = 1; // 0 = Ikon, 1 = App, 2 = Galeri
     private View scrim;
@@ -124,6 +125,7 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         tabIndex = b != null ? b.getInt("tab", 1) : 1;
 
+        pixel = Theme.isPixel(this);
         scrim = findViewById(R.id.scrim);
         applyBackground();
         findViewById(R.id.btnBg).setOnClickListener(v -> chooseBackground());
@@ -205,9 +207,32 @@ public class MainActivity extends Activity {
         searchBtn = findViewById(R.id.searchBtn);
         searchBtn.setOnClickListener(v -> onSearchPressed());
         onTabSelected(tabIndex);
+        applyTheme();
 
         startAurora();
         new Thread(this::loadData).start();
+    }
+
+    /* ---------- Tema Pixel ---------- */
+
+    private void applyTheme() {
+        if (!pixel) return;
+        searchBar.setBackground(Theme.rect(Theme.CONTAINER_HI, dp(28)));
+        iconsMsg.setBackground(Theme.rect(Theme.CONTAINER, dp(28)));
+        galleryPreview.setBackground(Theme.rect(Theme.CONTAINER, dp(32)));
+        findViewById(R.id.btnBg).setBackground(Theme.rect(Theme.SECONDARY_CONT, dp(20)));
+        ((ImageView) findViewById(R.id.btnBg)).setColorFilter(Theme.ON_SECONDARY_CONT);
+        langBtn.setBackground(Theme.rect(Theme.SECONDARY_CONT, dp(20)));
+        langBtn.setTextColor(Theme.ON_SECONDARY_CONT);
+        for (int id : new int[]{R.id.btnGalleryPick, R.id.btnGalleryRemoveBg,
+                R.id.btnGalleryUse, R.id.btnGalleryWeb}) {
+            TextView b = findViewById(id);
+            boolean main = id == R.id.btnGalleryPick;
+            b.setBackground(Theme.rect(main ? Theme.PRIMARY : Theme.SECONDARY_CONT, dp(24)));
+            b.setTextColor(main ? Theme.ON_PRIMARY : Theme.ON_SECONDARY_CONT);
+        }
+        bar.setPixel(true);
+        searchBtn.setPixel(true);
     }
 
     /* ---------- Layar penuh ---------- */
@@ -257,6 +282,14 @@ public class MainActivity extends Activity {
 
     /** Android 12+: latar jendela diburamkan. Kalau blur tidak tersedia, scrim dibuat lebih pekat agar tetap terbaca. */
     private void applyBlur() {
+        if (pixel) {
+            if (Build.VERSION.SDK_INT >= 31) {
+                try { getWindow().setBackgroundBlurRadius(0); } catch (Exception ignored) { }
+            }
+            if (scrim != null) { scrim.setBackgroundColor(Theme.SURFACE); scrim.setAlpha(1f); }
+            return;
+        }
+        if (scrim != null) scrim.setBackgroundColor(0xFF0B0E16);
         boolean opaqueBg = "image".equals(bgMode) || bgMode.startsWith("color:");
         boolean blur = false;
         if (Build.VERSION.SDK_INT >= 31) {
@@ -275,15 +308,27 @@ public class MainActivity extends Activity {
 
     /* ---------- Ganti latar belakang ---------- */
 
+    private void toggleTheme() {
+        getPrefs().edit().putString("theme", pixel ? "glass" : "pixel").apply();
+        recreate();
+    }
+
     private void chooseBackground() {
+        if (pixel) {
+            new GlassBuilder(this).setTitle(R.string.theme_title)
+                    .setItems(new String[]{getString(R.string.theme_to_glass)}, (d, which) -> toggleTheme())
+                    .show();
+            return;
+        }
         String[] items = {getString(R.string.bg_default), getString(R.string.bg_image),
-                getString(R.string.bg_color), getString(R.string.bg_none)};
+                getString(R.string.bg_color), getString(R.string.bg_none), getString(R.string.theme_to_pixel)};
         new GlassBuilder(this).setTitle(R.string.bg_title)
                 .setItems(items, (d, which) -> {
                     if (which == 0) setBg("default");
                     else if (which == 1) pickBgImage();
                     else if (which == 2) chooseBgColor();
-                    else setBg("none");
+                    else if (which == 3) setBg("none");
+                    else toggleTheme();
                 }).show();
     }
 
@@ -295,6 +340,15 @@ public class MainActivity extends Activity {
     private void applyBackground() {
         bgMode = getPrefs().getString("bg", "default");
         ImageView img = findViewById(R.id.bgImage);
+        if (pixel) {
+            img.setImageDrawable(null);
+            img.setVisibility(View.GONE);
+            for (int id : new int[]{R.id.aurora1, R.id.aurora2, R.id.aurora3}) {
+                findViewById(id).setVisibility(View.GONE);
+            }
+            applyBlur();
+            return;
+        }
         if ("image".equals(bgMode)) {
             Bitmap bmp = BitmapFactory.decodeFile(new File(getFilesDir(), "bg.jpg").getPath());
             if (bmp != null) {
@@ -384,6 +438,10 @@ public class MainActivity extends Activity {
     private void styleDialog(AlertDialog dlg) {
         Window w = dlg.getWindow();
         if (w == null) return;
+        if (pixel) {
+            w.setBackgroundDrawable(Theme.rect(Theme.CONTAINER_HI, dp(28)));
+            return;
+        }
         w.setBackgroundDrawableResource(R.drawable.bg_glass_dialog);
         if (Build.VERSION.SDK_INT >= 31) {
             try { w.setBackgroundBlurRadius(dp(40)); } catch (Exception ignored) { }
@@ -651,8 +709,13 @@ public class MainActivity extends Activity {
         t.setTextSize(13);
         t.setSingleLine(true);
         t.setPadding(dp(16), dp(9), dp(16), dp(9));
-        t.setBackgroundResource(on ? R.drawable.bg_chip_on : R.drawable.bg_chip);
-        t.setTextColor(on ? getColor(R.color.on_accent) : getColor(R.color.text));
+        if (pixel) {
+            t.setBackground(Theme.rect(on ? Theme.PRIMARY : Theme.SECONDARY_CONT, dp(16)));
+            t.setTextColor(on ? Theme.ON_PRIMARY : Theme.ON_SECONDARY_CONT);
+        } else {
+            t.setBackgroundResource(on ? R.drawable.bg_chip_on : R.drawable.bg_chip);
+            t.setTextColor(on ? getColor(R.color.on_accent) : getColor(R.color.text));
+        }
         if (on) t.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMargins(0, 0, dp(8), 0);
@@ -752,12 +815,14 @@ public class MainActivity extends Activity {
                 iv.setPadding(dp(6), dp(6), dp(6), dp(6));
                 iv.clearColorFilter();
                 if (i == 0) {
-                    iv.setBackgroundResource(R.drawable.bg_chip);
+                    if (pixel) iv.setBackground(Theme.rect(Theme.SECONDARY_CONT, dp(16)));
+                    else iv.setBackgroundResource(R.drawable.bg_chip);
                     iv.setImageDrawable(it.icon);
                 } else if (i == 1) {
-                    iv.setBackgroundResource(R.drawable.bg_chip);
+                    if (pixel) iv.setBackground(Theme.rect(Theme.SECONDARY_CONT, dp(16)));
+                    else iv.setBackgroundResource(R.drawable.bg_chip);
                     iv.setImageResource(R.drawable.ic_add);
-                    iv.setColorFilter(0xFF4DA3FF);
+                    iv.setColorFilter(pixel ? Theme.PRIMARY : 0xFF4DA3FF);
                 } else {
                     iv.setBackground(null);
                     iv.setImageDrawable(current == null ? null : current.drawable(names.get(i - 2)));
@@ -797,6 +862,14 @@ public class MainActivity extends Activity {
         dialogRefresh = refresh;
         refresh.run();
 
+        if (pixel) {
+            for (int id : new int[]{R.id.btnRemoveBg, R.id.btnWeb}) {
+                TextView tv = v.findViewById(id);
+                tv.setBackground(Theme.rect(Theme.SECONDARY_CONT, dp(14)));
+                tv.setTextColor(Theme.ON_SECONDARY_CONT);
+            }
+            v.findViewById(R.id.iconFilter).setBackground(Theme.rect(Theme.CONTAINER, dp(16)));
+        }
         AlertDialog dlg = new GlassBuilder(this).setTitle(it.label).setView(v)
                 .setNegativeButton(R.string.cancel, null)
                 .setNeutralButton(R.string.make_widget, (d, w) -> createWidget(it, chosen[0]))

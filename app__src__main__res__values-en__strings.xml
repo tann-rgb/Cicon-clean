@@ -53,4 +53,7 @@
     <string name="bg_none">No background (phone wallpaper)</string>
     <string name="bg_failed">Could not use the image</string>
     <string name="desc_bg">Change background</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_to_pixel">Switch to Pixel theme (expressive)</string>
+    <string name="theme_to_glass">Switch to Glass theme (liquid glass)</string>
 </resources>

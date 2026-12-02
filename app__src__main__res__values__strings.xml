@@ -53,4 +53,7 @@
     <string name="bg_none">Tanpa latar (wallpaper HP)</string>
     <string name="bg_failed">Gagal memakai gambar</string>
     <string name="desc_bg">Ganti latar belakang</string>
+    <string name="theme_title">Tema</string>
+    <string name="theme_to_pixel">Ganti ke tema Pixel (expressive)</string>
+    <string name="theme_to_glass">Ganti ke tema Kaca (liquid glass)</string>
 </resources>

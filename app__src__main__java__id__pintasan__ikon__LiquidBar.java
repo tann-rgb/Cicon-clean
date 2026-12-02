@@ -33,6 +33,7 @@ public class LiquidBar extends FrameLayout {
     private static final int BLUE = 0xFF4DA3FF;
     private static final int ICON_OFF = 0xE6FFFFFF;
     private static final int LABEL_OFF = 0xCCC8D1E3;
+    private boolean pixel;
 
     private final float dm;
     private final Glass barGlass;
@@ -70,6 +71,13 @@ public class LiquidBar extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(padX(), 0, padX(), 0);
         addView(row, new LayoutParams(-1, -1));
+    }
+
+    public void setPixel(boolean on) {
+        pixel = on;
+        applyVisuals();
+        invalidate();
+        lensView.invalidate();
     }
 
     public void setListener(Listener l) { listener = l; }
@@ -259,8 +267,11 @@ public class LiquidBar extends FrameLayout {
             icons[i].setScaleX(s);
             icons[i].setScaleY(s);
             icons[i].setTranslationY(-1.5f * dm * p);
-            icons[i].setColorFilter((Integer) ev.evaluate(p, ICON_OFF, BLUE));
-            labels[i].setTextColor((Integer) ev.evaluate(p, LABEL_OFF, BLUE));
+            int off = pixel ? Theme.ON_SURFACE_VAR : ICON_OFF;
+            int loff = pixel ? Theme.ON_SURFACE_VAR : LABEL_OFF;
+            int on = pixel ? Theme.ON_PRIMARY_CONT : BLUE;
+            icons[i].setColorFilter((Integer) ev.evaluate(p, off, on));
+            labels[i].setTextColor((Integer) ev.evaluate(p, loff, on));
         }
     }
 
@@ -276,6 +287,12 @@ public class LiquidBar extends FrameLayout {
     @Override
     protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight();
+        if (pixel) {
+            rect.set(0, 0, W, H);
+            basePaint.setColor(Theme.CONTAINER_HI);
+            c.drawRoundRect(rect, H / 2f, H / 2f, basePaint);
+            return;
+        }
         rect.set(dm, dm, W - dm, H - dm);
         basePaint.setColor(0x4D0B0F1A);
         c.drawRoundRect(rect, H / 2f, H / 2f, basePaint);
@@ -286,6 +303,7 @@ public class LiquidBar extends FrameLayout {
 
     private class LensView extends View {
         private final Glass glass = new Glass(dm);
+        private final Paint pixelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RadialGradient glowSh =
                 new RadialGradient(0, 0, 1, 0x884DA3FF, 0x004DA3FF, Shader.TileMode.CLAMP);
@@ -334,6 +352,12 @@ public class LiquidBar extends FrameLayout {
             float hh = (H - 10 * dm) * (1f - lsq) * (1f + 0.08f * lpress);
             float ww = lw * (1f + 0.07f * lpress);
             float top = (H - hh) / 2f, left = lcx - ww / 2f;
+            if (pixel) {
+                pixelPaint.setColor(Theme.PRIMARY_CONT);
+                pr.set(left, top, left + ww, top + hh);
+                c.drawRoundRect(pr, hh / 2f, hh / 2f, pixelPaint);
+                return;
+            }
 
             // cahaya biru di bawah pil (dipotong mengikuti bentuk bar)
             c.save();

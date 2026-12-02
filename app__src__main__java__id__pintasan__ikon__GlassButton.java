@@ -18,6 +18,7 @@ public class GlassButton extends FrameLayout {
     private final Paint base = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final ImageView icon;
     private float press;
+    private boolean pixel;
     private ValueAnimator pressAnim;
 
     public GlassButton(Context c, AttributeSet a) {
@@ -30,6 +31,12 @@ public class GlassButton extends FrameLayout {
         icon = new ImageView(c);
         icon.setColorFilter(0xFFFFFFFF);
         addView(icon, new LayoutParams(Math.round(26 * dm), Math.round(26 * dm), Gravity.CENTER));
+    }
+
+    public void setPixel(boolean on) {
+        pixel = on;
+        if (on) icon.setColorFilter(Theme.ON_PRIMARY_CONT);
+        invalidate();
     }
 
     public void setIcon(int res) { icon.setImageResource(res); }
@@ -67,6 +74,13 @@ public class GlassButton extends FrameLayout {
     protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight();
         float r = Math.min(W, H) / 2f;
+        if (pixel) {
+            // bentuk kotak membulat yang berubah jadi bulat penuh saat ditekan
+            float rad = 24 * dm + (r - 24 * dm) * press;
+            base.setColor(Theme.PRIMARY_CONT);
+            c.drawRoundRect(0, 0, W, H, rad, rad, base);
+            return;
+        }
         base.setColor(0x4D0B0F1A);
         c.drawCircle(W / 2f, H / 2f, r - dm, base);
         glass.draw(c, dm, dm, W - dm, H - dm, r - dm, 0.9f, press);
