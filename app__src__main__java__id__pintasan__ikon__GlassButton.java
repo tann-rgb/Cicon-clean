@@ -1,0 +1,74 @@
+package id.pintasan.ikon;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.util.AttributeSet;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.animation.OvershootInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+
+/** Tombol bulat bergaya kaca cair, mengecil saat ditekan lalu membal kembali. */
+public class GlassButton extends FrameLayout {
+    private final float dm;
+    private final Glass glass;
+    private final Paint base = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final ImageView icon;
+    private float press;
+    private ValueAnimator pressAnim;
+
+    public GlassButton(Context c, AttributeSet a) {
+        super(c, a);
+        dm = c.getResources().getDisplayMetrics().density;
+        glass = new Glass(dm);
+        setWillNotDraw(false);
+        setClickable(true);
+        setFocusable(true);
+        icon = new ImageView(c);
+        icon.setColorFilter(0xFFFFFFFF);
+        addView(icon, new LayoutParams(Math.round(26 * dm), Math.round(26 * dm), Gravity.CENTER));
+    }
+
+    public void setIcon(int res) { icon.setImageResource(res); }
+
+    private void animatePress(float target) {
+        if (pressAnim != null) pressAnim.cancel();
+        pressAnim = ValueAnimator.ofFloat(press, target);
+        pressAnim.setDuration(160);
+        pressAnim.addUpdateListener(an -> { press = (float) an.getAnimatedValue(); invalidate(); });
+        pressAnim.start();
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                animate().cancel();
+                animate().scaleX(0.9f).scaleY(0.9f).setDuration(120).start();
+                animatePress(1f);
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                animate().cancel();
+                animate().scaleX(1f).scaleY(1f).setDuration(380)
+                        .setInterpolator(new OvershootInterpolator(3f)).start();
+                animatePress(0f);
+                break;
+            default:
+                break;
+        }
+        return super.onTouchEvent(e);
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        float W = getWidth(), H = getHeight();
+        float r = Math.min(W, H) / 2f;
+        base.setColor(0x4D0B0F1A);
+        c.drawCircle(W / 2f, H / 2f, r - dm, base);
+        glass.draw(c, dm, dm, W - dm, H - dm, r - dm, 0.9f, press);
+    }
+}
