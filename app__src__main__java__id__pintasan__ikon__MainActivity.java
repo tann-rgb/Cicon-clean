@@ -202,6 +202,7 @@ public class MainActivity extends Activity {
         bar.setTabs(
                 new int[]{R.drawable.ic_tab_icons, R.drawable.ic_tab_apps, R.drawable.ic_tab_gallery},
                 new int[]{R.string.tab_icons, R.string.tab_apps, R.string.tab_gallery});
+        bar.setActiveIcons(new int[]{R.drawable.ic_act_brush, R.drawable.ic_act_widgets, R.drawable.ic_act_image});
         bar.setListener(this::onTabSelected);
         bar.select(tabIndex, false);
         searchBtn = findViewById(R.id.searchBtn);

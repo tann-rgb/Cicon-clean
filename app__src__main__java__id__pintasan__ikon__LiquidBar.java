@@ -43,6 +43,7 @@ public class LiquidBar extends FrameLayout {
     private final LinearLayout row;
     private final ArgbEvaluator ev = new ArgbEvaluator();
 
+    private int[] normalRes = new int[0], activeRes = new int[0];
     private ImageView[] icons = new ImageView[0];
     private TextView[] labels = new TextView[0];
     private Listener listener;
@@ -82,7 +83,32 @@ public class LiquidBar extends FrameLayout {
 
     public void setListener(Listener l) { listener = l; }
 
+    /** Ikon khusus yang muncul (dengan animasi) saat tab dipilih, mis. kuas untuk tab Ikon. */
+    public void setActiveIcons(int[] res) {
+        activeRes = res;
+        showIcons();
+    }
+
+    private void showIcons() {
+        for (int i = 0; i < icons.length && i < normalRes.length; i++) {
+            boolean on = i == selected && i < activeRes.length;
+            icons[i].setImageResource(on ? activeRes[i] : normalRes[i]);
+        }
+    }
+
+    /** Ikon aktif muncul memantul sambil berputar/mengayun, seperti kuas yang menyapu. */
+    private void playSelect(int idx) {
+        if (idx < 0 || idx >= icons.length) return;
+        float[] from = {-45f, 120f, -25f};
+        ImageView iv = icons[idx];
+        iv.animate().cancel();
+        iv.setRotation(from[idx % from.length]);
+        iv.animate().rotation(0f).setDuration(520)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(2.6f)).start();
+    }
+
     public void setTabs(int[] iconRes, int[] labelRes) {
+        normalRes = iconRes;
         Context c = getContext();
         count = iconRes.length;
         row.removeAllViews();
@@ -112,6 +138,7 @@ public class LiquidBar extends FrameLayout {
     /** Pilih tab dari kode (tanpa memanggil listener). */
     public void select(int idx, boolean animate) {
         selected = idx;
+        showIcons();
         retarget(!animate);
     }
 
@@ -201,6 +228,7 @@ public class LiquidBar extends FrameLayout {
     private void choose(int idx) {
         boolean changed = idx != selected;
         selected = idx;
+        if (changed) { showIcons(); playSelect(idx); }
         tcx = centerOf(idx);
         tw = tabW() - 8 * dm;
         startLoop();
