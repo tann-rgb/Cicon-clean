@@ -34,6 +34,10 @@ public class LiquidBar extends FrameLayout {
     private static final int ICON_OFF = 0xE6FFFFFF;
     private static final int LABEL_OFF = 0xCCC8D1E3;
     private boolean pixel;
+    private final Refraction refr = new Refraction();
+    private android.graphics.Bitmap snap;
+    private boolean capturing;
+    private long lastCap;
 
     private final float dm;
     private final Glass barGlass;
@@ -170,6 +174,7 @@ public class LiquidBar extends FrameLayout {
     protected void onSizeChanged(int nw, int nh, int ow, int oh) {
         super.onSizeChanged(nw, nh, ow, oh);
         retarget(true);
+        post(this::captureBackdrop);
     }
 
     /* ---------- Sentuhan: ketuk atau geser ---------- */
@@ -179,6 +184,7 @@ public class LiquidBar extends FrameLayout {
         if (count == 0 || getWidth() == 0) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                captureBackdrop();
                 dragging = true;
                 pressTarget = 1f;
                 hover = indexAt(e.getX());
@@ -276,6 +282,7 @@ public class LiquidBar extends FrameLayout {
             running = false;
             lastNanos = 0;
             applyVisuals();
+            captureBackdrop();
             return;
         }
         applyVisuals();
@@ -308,6 +315,43 @@ public class LiquidBar extends FrameLayout {
         Choreographer.getInstance().removeFrameCallback(frameCb);
         running = false;
         super.onDetachedFromWindow();
+    }
+
+    /* ---------- Potret latar untuk refraksi ---------- */
+
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        // saat memotret latar, lensa dan ikon tidak ikut tergambar
+        if (capturing && (child == row || child == lensView)) return true;
+        return super.drawChild(canvas, child, drawingTime);
+    }
+
+    private void captureBackdrop() {
+        if (pixel || getWidth() == 0 || getHeight() == 0 || capturing) return;
+        try {
+            float s = 0.5f;
+            int bw = Math.max(1, Math.round(getWidth() * s)), bh = Math.max(1, Math.round(getHeight() * s));
+            if (snap == null || snap.getWidth() != bw || snap.getHeight() != bh) {
+                snap = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888);
+            } else {
+                snap.eraseColor(0);
+            }
+            View root = getRootView();
+            int[] a = new int[2], r = new int[2];
+            getLocationInWindow(a);
+            root.getLocationInWindow(r);
+            Canvas cv = new Canvas(snap);
+            cv.scale(s, s);
+            cv.translate(-(a[0] - r[0]), -(a[1] - r[1]));
+            capturing = true;
+            root.draw(cv);
+            capturing = false;
+            refr.setSnapshot(snap, s);
+            lastCap = System.nanoTime();
+            lensView.invalidate();
+        } catch (Throwable t) {
+            capturing = false;
+        }
     }
 
     /* ---------- Gambar latar bar ---------- */
@@ -400,6 +444,7 @@ public class LiquidBar extends FrameLayout {
             c.drawRect(lcx - rx, H / 2f - ry, lcx + rx, H / 2f + ry, glow);
             c.restore();
 
+            refr.draw(c, left, top, ww, hh);
             glass.draw(c, left, top, left + ww, top + hh, hh / 2f, 1f, lpress);
         }
     }
