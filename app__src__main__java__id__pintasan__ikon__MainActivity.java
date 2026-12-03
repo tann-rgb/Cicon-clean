@@ -38,6 +38,8 @@ import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.view.Gravity;
+import android.widget.SeekBar;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -282,29 +284,35 @@ public class MainActivity extends Activity {
     /* ---------- Blur & kaca ---------- */
 
     /** Android 12+: latar jendela diburamkan. Kalau blur tidak tersedia, scrim dibuat lebih pekat agar tetap terbaca. */
+    private int blurPct() {
+        SharedPreferences sp = getPrefs();
+        if (sp.contains("blur")) return sp.getInt("blur", 60);
+        return "image".equals(bgMode) ? 0 : 60;
+    }
+
     private void applyBlur() {
-        if (pixel) {
-            if (Build.VERSION.SDK_INT >= 31) {
-                try { getWindow().setBackgroundBlurRadius(0); } catch (Exception ignored) { }
-            }
-            if (scrim != null) { scrim.setBackgroundColor(Theme.SURFACE); scrim.setAlpha(1f); }
-            return;
-        }
-        if (scrim != null) scrim.setBackgroundColor(0xFF0B0E16);
-        boolean opaqueBg = "image".equals(bgMode) || bgMode.startsWith("color:");
+        boolean custom = "image".equals(bgMode) || bgMode.startsWith("color:");
         boolean blur = false;
         if (Build.VERSION.SDK_INT >= 31) {
             try {
                 blur = getWindowManager().isCrossWindowBlurEnabled();
-                getWindow().setBackgroundBlurRadius(blur && !opaqueBg ? dp(70) : 0);
+                int rad = Math.round(dp(120) * blurPct() / 100f);
+                getWindow().setBackgroundBlurRadius(blur && !custom && (!pixel || "none".equals(bgMode)) ? rad : 0);
             } catch (Exception ignored) { }
         }
+        if (scrim == null) return;
+        scrim.setBackgroundColor(pixel ? Theme.SURFACE : 0xFF0B0E16);
         float a;
-        if ("image".equals(bgMode)) a = 0.40f;
-        else if (opaqueBg) a = 0.18f;
+        if (pixel) {
+            if ("image".equals(bgMode)) a = 0.45f;
+            else if (custom) a = 0.30f;
+            else if ("none".equals(bgMode)) a = blur ? 0.55f : 0.92f;
+            else a = 1f;
+        } else if ("image".equals(bgMode)) a = 0.40f;
+        else if (custom) a = 0.18f;
         else if ("none".equals(bgMode)) a = blur ? 0.30f : 0.60f;
         else a = blur ? 0.5f : 0.93f;
-        if (scrim != null) scrim.setAlpha(a);
+        scrim.setAlpha(a);
     }
 
     /* ---------- Ganti latar belakang ---------- */
@@ -315,22 +323,44 @@ public class MainActivity extends Activity {
     }
 
     private void chooseBackground() {
-        if (pixel) {
-            new GlassBuilder(this).setTitle(R.string.theme_title)
-                    .setItems(new String[]{getString(R.string.theme_to_glass)}, (d, which) -> toggleTheme())
-                    .show();
-            return;
-        }
-        String[] items = {getString(R.string.bg_default), getString(R.string.bg_image),
-                getString(R.string.bg_color), getString(R.string.bg_none), getString(R.string.theme_to_pixel)};
+        String[] items = {getString(pixel ? R.string.bg_solid : R.string.bg_default), getString(R.string.bg_image),
+                getString(R.string.bg_color), getString(R.string.bg_none), getString(R.string.blur_title),
+                getString(pixel ? R.string.theme_to_glass : R.string.theme_to_pixel)};
         new GlassBuilder(this).setTitle(R.string.bg_title)
                 .setItems(items, (d, which) -> {
                     if (which == 0) setBg("default");
                     else if (which == 1) pickBgImage();
                     else if (which == 2) chooseBgColor();
                     else if (which == 3) setBg("none");
+                    else if (which == 4) chooseBlur();
                     else toggleTheme();
                 }).show();
+    }
+
+    /** Geser untuk mengatur kekuatan blur (latar gambar dan blur jendela). */
+    private void chooseBlur() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(16), dp(24), dp(8));
+        TextView val = new TextView(this);
+        val.setTextColor(pixel ? Theme.ON_SECONDARY_CONT : getColor(R.color.text));
+        val.setGravity(Gravity.CENTER);
+        SeekBar sb = new SeekBar(this);
+        sb.setMax(100);
+        sb.setProgress(blurPct());
+        val.setText(sb.getProgress() + "%");
+        box.addView(val, new LinearLayout.LayoutParams(-1, -2));
+        box.addView(sb, new LinearLayout.LayoutParams(-1, -2));
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean user) { val.setText(p + "%"); }
+            public void onStartTrackingTouch(SeekBar s) { }
+            public void onStopTrackingTouch(SeekBar s) {
+                getPrefs().edit().putInt("blur", s.getProgress()).apply();
+                applyBackground();
+            }
+        });
+        new GlassBuilder(this).setTitle(R.string.blur_title).setView(box)
+                .setPositiveButton(android.R.string.ok, null).show();
     }
 
     private void setBg(String mode) {
@@ -341,19 +371,10 @@ public class MainActivity extends Activity {
     private void applyBackground() {
         bgMode = getPrefs().getString("bg", "default");
         ImageView img = findViewById(R.id.bgImage);
-        if (pixel) {
-            img.setImageDrawable(null);
-            img.setVisibility(View.GONE);
-            for (int id : new int[]{R.id.aurora1, R.id.aurora2, R.id.aurora3}) {
-                findViewById(id).setVisibility(View.GONE);
-            }
-            applyBlur();
-            return;
-        }
         if ("image".equals(bgMode)) {
             Bitmap bmp = BitmapFactory.decodeFile(new File(getFilesDir(), "bg.jpg").getPath());
             if (bmp != null) {
-                img.setImageBitmap(bmp);
+                img.setImageBitmap(BgBlur.blur(bmp, blurPct()));
                 img.setVisibility(View.VISIBLE);
             } else {
                 bgMode = "default";
@@ -370,7 +391,7 @@ public class MainActivity extends Activity {
             img.setImageDrawable(null);
             img.setVisibility(View.GONE);
         }
-        boolean showAurora = "default".equals(bgMode) || bgMode.startsWith("color:");
+        boolean showAurora = !pixel && ("default".equals(bgMode) || bgMode.startsWith("color:"));
         for (int id : new int[]{R.id.aurora1, R.id.aurora2, R.id.aurora3}) {
             findViewById(id).setVisibility(showAurora ? View.VISIBLE : View.GONE);
         }

@@ -56,4 +56,6 @@
     <string name="theme_title">Tema</string>
     <string name="theme_to_pixel">Ganti ke tema Pixel (expressive)</string>
     <string name="theme_to_glass">Ganti ke tema Kaca (liquid glass)</string>
+    <string name="bg_solid">Bawaan Pixel (warna polos)</string>
+    <string name="blur_title">Intensitas blur</string>
 </resources>

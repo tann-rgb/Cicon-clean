@@ -56,4 +56,6 @@
     <string name="theme_title">Theme</string>
     <string name="theme_to_pixel">Switch to Pixel theme (expressive)</string>
     <string name="theme_to_glass">Switch to Glass theme (liquid glass)</string>
+    <string name="bg_solid">Pixel default (solid color)</string>
+    <string name="blur_title">Blur intensity</string>
 </resources>
