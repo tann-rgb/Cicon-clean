@@ -67,6 +67,7 @@ public class LiquidBar extends FrameLayout {
         super(c, a);
         dm = c.getResources().getDisplayMetrics().density;
         barGlass = new Glass(dm);
+        Backdrop.register(this);
         setWillNotDraw(false);
         setClickable(true);
         setClipChildren(false);
@@ -311,7 +312,7 @@ public class LiquidBar extends FrameLayout {
             icons[i].setTranslationY(-1.5f * dm * p);
             int off = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xCCFFFFFF : ICON_OFF);
             int loff = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xCCFFFFFF : LABEL_OFF);
-            int on = pixel ? Theme.ON_PRIMARY_CONT : (ios ? Theme.IOS_ACCENT : BLUE);
+            int on = pixel ? Theme.ON_PRIMARY_CONT : Theme.IOS_ACCENT;
             icons[i].setColorFilter((Integer) ev.evaluate(p, off, on));
             labels[i].setTextColor((Integer) ev.evaluate(p, loff, on));
         }
@@ -368,6 +369,7 @@ public class LiquidBar extends FrameLayout {
         float W = getWidth(), H = getHeight();
         if (ios) {
             rect.set(dm, dm, W - dm, H - dm);
+            Backdrop.drawFrost(c, this, dm, dm, W - dm, H - dm, H / 2f, basePaint);
             basePaint.setStyle(Paint.Style.FILL);
             basePaint.setColor(Theme.IOS_FILL);
             c.drawRoundRect(rect, H / 2f, H / 2f, basePaint);
@@ -464,21 +466,13 @@ public class LiquidBar extends FrameLayout {
                 return;
             }
 
-            // cahaya biru di bawah pil (dipotong mengikuti bentuk bar)
-            c.save();
-            c.clipPath(pill);
-            float rx = ww * 0.9f, ry = hh * 0.7f;
-            gm.setScale(rx, ry);
-            gm.postTranslate(lcx, H / 2f);
-            glowSh.setLocalMatrix(gm);
-            glow.setShader(glowSh);
-            float ga = Math.min(1f, 0.40f + 0.25f * pulse + 0.25f * lpress);
-            glow.setAlpha(Math.round(255 * ga));
-            c.drawRect(lcx - rx, H / 2f - ry, lcx + rx, H / 2f + ry, glow);
-            c.restore();
-
             refr.draw(c, left, top, ww, hh);
-            glass.draw(c, left, top, left + ww, top + hh, hh / 2f, 1f, lpress);
+            // sorotan: kapsul gelap, lebih gelap dari bar (seperti contoh)
+            pixelPaint.setStyle(Paint.Style.FILL);
+            pixelPaint.setColor(0x80000000);
+            pr.set(left, top, left + ww, top + hh);
+            c.drawRoundRect(pr, hh / 2f, hh / 2f, pixelPaint);
+            glass.draw(c, left, top, left + ww, top + hh, hh / 2f, 0.6f, lpress);
         }
     }
 }

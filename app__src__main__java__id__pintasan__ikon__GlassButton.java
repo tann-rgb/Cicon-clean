@@ -85,6 +85,7 @@ public class GlassButton extends FrameLayout {
         float W = getWidth(), H = getHeight();
         float r = Math.min(W, H) / 2f;
         if (ios) {
+            Backdrop.drawFrost(c, this, dm, dm, W - dm, H - dm, r - dm, base);
             base.setStyle(Paint.Style.FILL);
             base.setColor(press > 0.5f ? Theme.IOS_HI : Theme.IOS_FILL);
             c.drawCircle(W / 2f, H / 2f, r - dm, base);

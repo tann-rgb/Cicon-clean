@@ -242,7 +242,7 @@ public class MainActivity extends Activity {
     };
 
     private void refreshBackdrop() {
-        if (!pixel && !ios) Backdrop.capture(this);
+        if (!pixel) Backdrop.capture(this, ios ? Math.max(1, blurPct()) : 0);
     }
 
     @Override
@@ -253,23 +253,24 @@ public class MainActivity extends Activity {
 
     /** Tema iOS 16: panel buram putih tipis, sorotan kapsul putih, aksen biru sistem. */
     private void applyIosPanels() {
-        searchBar.setBackground(Theme.frost(Theme.IOS_FILL, dp(22), 1));
-        iconsMsg.setBackground(Theme.frost(Theme.IOS_FILL, dp(18), 1));
-        galleryPreview.setBackground(Theme.frost(Theme.IOS_FILL, dp(18), 1));
+        searchBar.setBackground(new FrostPanel(searchBar, dp(22), Theme.IOS_FILL));
+        iconsMsg.setBackground(new FrostPanel(iconsMsg, dp(18), Theme.IOS_FILL));
+        galleryPreview.setBackground(new FrostPanel(galleryPreview, dp(18), Theme.IOS_FILL));
         search.setHintTextColor(0xB3FFFFFF);
         search.setTextColor(0xFFFFFFFF);
         View b1 = findViewById(R.id.btnBg);
-        b1.setBackground(Theme.frost(Theme.IOS_FILL, dp(20), 1));
+        b1.setBackground(new FrostPanel(b1, dp(20), Theme.IOS_FILL));
         ((ImageView) b1).setColorFilter(0xFFFFFFFF);
-        langBtn.setBackground(Theme.frost(Theme.IOS_FILL, dp(20), 1));
+        langBtn.setBackground(new FrostPanel(langBtn, dp(20), Theme.IOS_FILL));
         langBtn.setTextColor(Theme.IOS_ACCENT);
         for (int id : new int[]{R.id.btnGalleryPick, R.id.btnGalleryRemoveBg,
                 R.id.btnGalleryUse, R.id.btnGalleryWeb}) {
             TextView b = findViewById(id);
             boolean main = id == R.id.btnGalleryPick;
-            b.setBackground(main ? Theme.rect(Theme.IOS_ACCENT, dp(14)) : Theme.frost(Theme.IOS_FILL, dp(14), 1));
+            b.setBackground(main ? Theme.rect(Theme.IOS_ACCENT, dp(14)) : new FrostPanel(b, dp(14), Theme.IOS_FILL));
             b.setTextColor(main ? Theme.ON_ACCENT : 0xFFFFFFFF);
         }
+        getWindow().getDecorView().post(this::refreshBackdrop);
         bar.setIos(true);
         searchBtn.setIos(true);
     }
@@ -324,7 +325,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         applyBlur();
-        if (!pixel && !ios) {
+        if (!pixel) {
             getWindow().getDecorView().removeCallbacks(backdropTick);
             getWindow().getDecorView().postDelayed(backdropTick, 300);
         }
@@ -424,6 +425,7 @@ public class MainActivity extends Activity {
             public void onStopTrackingTouch(SeekBar s) {
                 getPrefs().edit().putInt("blur", s.getProgress()).apply();
                 applyBackground();
+                refreshBackdrop();
             }
         });
         new GlassBuilder(this).setTitle(R.string.blur_title).setView(box)
@@ -802,7 +804,7 @@ public class MainActivity extends Activity {
             t.setBackground(Theme.rect(on ? Theme.PRIMARY : Theme.SECONDARY_CONT, dp(16)));
             t.setTextColor(on ? Theme.ON_PRIMARY : Theme.ON_SECONDARY_CONT);
         } else if (ios) {
-            t.setBackground(on ? Theme.frost(Theme.IOS_DARK, dp(16), 1) : Theme.frost(Theme.IOS_FILL, dp(16), 1));
+            t.setBackground(new FrostPanel(t, dp(16), on ? Theme.IOS_DARK : Theme.IOS_FILL));
             t.setTextColor(on ? Theme.IOS_ACCENT : 0xFFFFFFFF);
         } else {
             if (on) t.setBackgroundResource(R.drawable.bg_chip_on);

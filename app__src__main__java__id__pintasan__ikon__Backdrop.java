@@ -2,6 +2,9 @@ package id.pintasan.ikon;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Matrix;
+import android.graphics.Shader;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
@@ -22,12 +25,32 @@ final class Backdrop {
     static Bitmap bmp;
     static final float SCALE = 0.3f;
     static int version;
+    static Bitmap blurBmp;
+    static float blurScale = 1f;
     private static final ArrayList<WeakReference<View>> hosts = new ArrayList<>();
     private static final Paint paint = new Paint();
 
     static void register(View v) { hosts.add(new WeakReference<>(v)); }
 
-    static void capture(Activity a) {
+    /** Menggambar latar yang sudah dikaburkan ke dalam bentuk rounded-rect (untuk panel tema Blur). */
+    static void drawFrost(Canvas c, View host, float l, float t, float r, float b, float rad, Paint paint) {
+        if (blurBmp == null) return;
+        int[] a = new int[2], d = new int[2];
+        host.getLocationInWindow(a);
+        host.getRootView().getLocationInWindow(d);
+        BitmapShader sh = new BitmapShader(blurBmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        Matrix m = new Matrix();
+        m.setScale(1f / blurScale, 1f / blurScale);
+        m.postTranslate(-(a[0] - d[0]), -(a[1] - d[1]));
+        sh.setLocalMatrix(m);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(sh);
+        c.drawRoundRect(l, t, r, b, rad, rad, paint);
+        paint.setShader(null);
+    }
+
+    /** frostPct > 0: buat juga versi buram latar (tema Blur). */
+    static void capture(Activity a, int frostPct) {
         View decor = a.getWindow().getDecorView();
         int W = decor.getWidth(), H = decor.getHeight();
         if (W == 0 || H == 0) return;
@@ -58,6 +81,12 @@ final class Backdrop {
                     v.draw(c);
                 }
                 c.restore();
+            }
+            if (frostPct > 0) {
+                blurBmp = BgBlur.blur(bmp, frostPct);
+                blurScale = blurBmp.getWidth() / (float) W;
+            } else {
+                blurBmp = null;
             }
             version++;
             Iterator<WeakReference<View>> it = hosts.iterator();
