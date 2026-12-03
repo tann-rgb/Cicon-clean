@@ -25,6 +25,7 @@ final class Backdrop {
     static Bitmap bmp;
     static final float SCALE = 0.3f;
     static int version;
+    static boolean capturing;
     static Bitmap blurBmp;
     static float blurScale = 1f;
     private static final ArrayList<WeakReference<View>> hosts = new ArrayList<>();
@@ -50,7 +51,7 @@ final class Backdrop {
     }
 
     /** frostPct > 0: buat juga versi buram latar (tema Blur). */
-    static void capture(Activity a, int frostPct) {
+    static void capture(Activity a, int frostPct, View... hide) {
         View decor = a.getWindow().getDecorView();
         int W = decor.getWidth(), H = decor.getHeight();
         if (W == 0 || H == 0) return;
@@ -66,6 +67,17 @@ final class Backdrop {
             int[] dl = new int[2], l = new int[2];
             decor.getLocationInWindow(dl);
             int[] ids = {R.id.bgImage, R.id.scrim, R.id.aurora1, R.id.aurora2, R.id.aurora3};
+            if (frostPct > 0) {
+                // tema Blur: seluruh isi layar ikut dipotret (daftar yang bergulir di bawah panel), kecuali panel itu sendiri
+                float[] old = new float[hide.length];
+                for (int i = 0; i < hide.length; i++) { old[i] = hide[i].getAlpha(); hide[i].setAlpha(0f); }
+                capturing = true;
+                try { decor.draw(c); } finally {
+                    capturing = false;
+                    for (int i = 0; i < hide.length; i++) hide[i].setAlpha(old[i]);
+                }
+                ids = new int[0];
+            }
             for (int id : ids) {
                 View v = a.findViewById(id);
                 if (v == null || v.getVisibility() != View.VISIBLE) continue;

@@ -23,11 +23,11 @@ public class Glass {
 
     public Glass(float density) {
         dm = density;
-        fillSh = new LinearGradient(0, 0, 0, 1, 0x4CFFFFFF, 0x1CFFFFFF, Shader.TileMode.CLAMP);
-        topSh = new LinearGradient(0, 0, 0, 1, 0xB3FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
-        botSh = new LinearGradient(0, 0, 0, 1, 0x00FFFFFF, 0x66CFE6FF, Shader.TileMode.CLAMP);
+        fillSh = new LinearGradient(0, 0, 0, 1, 0x2EFFFFFF, 0x12FFFFFF, Shader.TileMode.CLAMP);
+        topSh = new LinearGradient(0, 0, 0, 1, 0x14FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
+        botSh = new LinearGradient(0, 0, 0, 1, 0x00FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
         rimSh = new LinearGradient(0, 0, 1, 1,
-                new int[]{0xE6FFFFFF, 0x26FFFFFF, 0xB3FFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
+                new int[]{0x66FFFFFF, 0x1AFFFFFF, 0x4DFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
         glintSh = new LinearGradient(0, 0, 1, 0,
                 new int[]{0x00FFFFFF, 0xD9FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP);
         rim.setStyle(Paint.Style.STROKE);
@@ -83,7 +83,7 @@ public class Glass {
         c.drawRoundRect(r, Math.max(0f, radius - sw), Math.max(0f, radius - sw), rim);
 
         // glint tipis di dekat tepi atas
-        if (h > 18 * dm) {
+        if (false && h > 18 * dm) { // kilau tipis dimatikan
             float gw = w * 0.56f, gh = 2.2f * dm;
             float gl = l + (w - gw) / 2f, gt = t + 3.2f * dm;
             m.setScale(gw, 1);

@@ -38,6 +38,7 @@ import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.view.Gravity;
 import android.widget.SeekBar;
 import android.widget.ListView;
@@ -237,12 +238,18 @@ public class MainActivity extends Activity {
     private final Runnable backdropTick = new Runnable() {
         @Override public void run() {
             refreshBackdrop();
-            getWindow().getDecorView().postDelayed(this, 500);
+            getWindow().getDecorView().postDelayed(this, ios ? 250 : 500);
         }
     };
 
     private void refreshBackdrop() {
-        if (!pixel) Backdrop.capture(this, ios ? Math.max(1, blurPct()) : 0);
+        if (pixel) return;
+        if (ios) {
+            Backdrop.capture(this, Math.max(1, blurPct()), searchBar, (View) bar.getParent(),
+                    findViewById(R.id.btnBg), langBtn);
+        } else {
+            Backdrop.capture(this, 0);
+        }
     }
 
     @Override
@@ -270,9 +277,32 @@ public class MainActivity extends Activity {
             b.setBackground(main ? Theme.rect(Theme.IOS_ACCENT, dp(14)) : new FrostPanel(b, dp(14), Theme.IOS_FILL));
             b.setTextColor(main ? Theme.ON_ACCENT : 0xFFFFFFFF);
         }
-        getWindow().getDecorView().post(this::refreshBackdrop);
+        getWindow().getDecorView().postDelayed(this::overlapContent, 150);
         bar.setIos(true);
         searchBtn.setIos(true);
+    }
+
+    /** Tema Blur: daftar memanjang sampai ke bawah, bergulir di belakang panel buram (seperti iOS). */
+    private void overlapContent() {
+        View row = (View) bar.getParent();
+        if (searchBar.getTop() <= 0 || row.getBottom() <= 0) {
+            getWindow().getDecorView().postDelayed(this::overlapContent, 150);
+            return;
+        }
+        int ov = row.getBottom() - searchBar.getTop() + dp(12);
+        View frame = (View) findViewById(R.id.pageApps).getParent();
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) frame.getLayoutParams();
+        lp.bottomMargin = -ov;
+        frame.setLayoutParams(lp);
+        ListView list = findViewById(R.id.list);
+        list.setClipToPadding(false);
+        list.setPadding(0, 0, 0, ov + dp(8));
+        iconGrid.setClipToPadding(false);
+        iconGrid.setPadding(0, 0, 0, ov + dp(8));
+        ScrollView sv = findViewById(R.id.pageGallery);
+        sv.setClipToPadding(false);
+        sv.setPadding(0, 0, 0, ov);
+        refreshBackdrop();
     }
 
     private void applyTheme() {

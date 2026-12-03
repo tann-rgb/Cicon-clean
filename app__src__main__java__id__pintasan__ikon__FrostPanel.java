@@ -26,6 +26,7 @@ final class FrostPanel extends Drawable {
 
     @Override
     public void draw(Canvas c) {
+        if (Backdrop.capturing) return;
         Rect b = getBounds();
         float w = b.width(), h = b.height();
         if (w <= 2 || h <= 2) return;
