@@ -22,6 +22,22 @@ final class Theme {
         return "pixel".equals(c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getString("theme", "glass"));
     }
 
+    static boolean isIos(Context c) {
+        return "ios".equals(c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getString("theme", "glass"));
+    }
+
+    static final int IOS_BLUE = 0xFF0A84FF;
+    static final int IOS_FILL = 0x2EFFFFFF;
+    static final int IOS_HI = 0x40FFFFFF;
+    static final int IOS_STROKE = 0x40FFFFFF;
+
+    /** Panel buram ala iOS 16: putih tembus pandang tipis dengan garis tepi halus. */
+    static GradientDrawable frost(int fill, float radiusPx, float strokePx) {
+        GradientDrawable g = rect(fill, radiusPx);
+        g.setStroke(Math.max(1, Math.round(strokePx)), IOS_STROKE);
+        return g;
+    }
+
     static GradientDrawable rect(int color, float radiusPx) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);

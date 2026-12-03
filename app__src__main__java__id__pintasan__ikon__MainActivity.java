@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
     private final View[] pages = new View[3];
     private LiquidBar bar;
     private GlassButton searchBtn;
-    private boolean pixel;
+    private boolean pixel, ios;
     private final List<Animator> aurora = new ArrayList<>();
     private int tabIndex = 1; // 0 = Ikon, 1 = App, 2 = Galeri
     private View scrim;
@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
         tabIndex = b != null ? b.getInt("tab", 1) : 1;
 
         pixel = Theme.isPixel(this);
+        ios = Theme.isIos(this);
         scrim = findViewById(R.id.scrim);
         applyBackground();
         findViewById(R.id.btnBg).setOnClickListener(v -> chooseBackground());
@@ -241,7 +242,7 @@ public class MainActivity extends Activity {
     };
 
     private void refreshBackdrop() {
-        if (!pixel) Backdrop.capture(this);
+        if (!pixel && !ios) Backdrop.capture(this);
     }
 
     @Override
@@ -250,7 +251,30 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().removeCallbacks(backdropTick);
     }
 
+    /** Tema iOS 16: panel buram putih tipis, sorotan kapsul putih, aksen biru sistem. */
+    private void applyIosPanels() {
+        float r = dp(18);
+        searchBar.setBackground(Theme.frost(Theme.IOS_FILL, dp(22), 1));
+        iconsMsg.setBackground(Theme.frost(Theme.IOS_FILL, r, 1));
+        galleryPreview.setBackground(Theme.frost(Theme.IOS_FILL, r, 1));
+        View b1 = findViewById(R.id.btnBg);
+        b1.setBackground(Theme.frost(Theme.IOS_FILL, dp(20), 1));
+        ((ImageView) b1).setColorFilter(0xFFFFFFFF);
+        langBtn.setBackground(Theme.frost(Theme.IOS_FILL, dp(20), 1));
+        langBtn.setTextColor(0xFFFFFFFF);
+        for (int id : new int[]{R.id.btnGalleryPick, R.id.btnGalleryRemoveBg,
+                R.id.btnGalleryUse, R.id.btnGalleryWeb}) {
+            TextView b = findViewById(id);
+            boolean main = id == R.id.btnGalleryPick;
+            b.setBackground(main ? Theme.rect(Theme.IOS_BLUE, dp(14)) : Theme.frost(Theme.IOS_FILL, dp(14), 1));
+            b.setTextColor(0xFFFFFFFF);
+        }
+        bar.setIos(true);
+        searchBtn.setIos(true);
+    }
+
     private void applyTheme() {
+        if (ios) { applyIosPanels(); return; }
         if (!pixel) { applyGlassPanels(); return; }
         searchBar.setBackground(Theme.rect(Theme.CONTAINER_HI, dp(28)));
         iconsMsg.setBackground(Theme.rect(Theme.CONTAINER, dp(28)));
@@ -299,7 +323,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         applyBlur();
-        if (!pixel) {
+        if (!pixel && !ios) {
             getWindow().getDecorView().removeCallbacks(backdropTick);
             getWindow().getDecorView().postDelayed(backdropTick, 300);
         }
@@ -323,7 +347,7 @@ public class MainActivity extends Activity {
     private int blurPct() {
         SharedPreferences sp = getPrefs();
         if (sp.contains("blur")) return sp.getInt("blur", 60);
-        return "image".equals(bgMode) ? 0 : 60;
+        return "image".equals(bgMode) ? 0 : (ios ? 80 : 60);
     }
 
     private void applyBlur() {
@@ -346,6 +370,7 @@ public class MainActivity extends Activity {
             else a = 1f;
         } else if ("image".equals(bgMode)) a = 0.40f;
         else if (custom) a = 0.18f;
+        else if (ios && "default".equals(bgMode)) a = blur ? 0.38f : 0.85f;
         else if ("none".equals(bgMode)) a = blur ? 0.30f : 0.60f;
         else a = blur ? 0.5f : 0.93f;
         scrim.setAlpha(a);
@@ -353,15 +378,20 @@ public class MainActivity extends Activity {
 
     /* ---------- Ganti latar belakang ---------- */
 
-    private void toggleTheme() {
-        getPrefs().edit().putString("theme", pixel ? "glass" : "pixel").apply();
-        recreate();
+    private void chooseTheme() {
+        String[] names = {getString(R.string.theme_glass), getString(R.string.theme_pixel), getString(R.string.theme_ios)};
+        String[] keys = {"glass", "pixel", "ios"};
+        new GlassBuilder(this).setTitle(R.string.theme_title)
+                .setItems(names, (d, which) -> {
+                    getPrefs().edit().putString("theme", keys[which]).apply();
+                    recreate();
+                }).show();
     }
 
     private void chooseBackground() {
         String[] items = {getString(pixel ? R.string.bg_solid : R.string.bg_default), getString(R.string.bg_image),
                 getString(R.string.bg_color), getString(R.string.bg_none), getString(R.string.blur_title),
-                getString(pixel ? R.string.theme_to_glass : R.string.theme_to_pixel)};
+                getString(R.string.theme_pick)};
         new GlassBuilder(this).setTitle(R.string.bg_title)
                 .setItems(items, (d, which) -> {
                     if (which == 0) setBg("default");
@@ -369,7 +399,7 @@ public class MainActivity extends Activity {
                     else if (which == 2) chooseBgColor();
                     else if (which == 3) setBg("none");
                     else if (which == 4) chooseBlur();
-                    else toggleTheme();
+                    else chooseTheme();
                 }).show();
     }
 
@@ -770,6 +800,9 @@ public class MainActivity extends Activity {
         if (pixel) {
             t.setBackground(Theme.rect(on ? Theme.PRIMARY : Theme.SECONDARY_CONT, dp(16)));
             t.setTextColor(on ? Theme.ON_PRIMARY : Theme.ON_SECONDARY_CONT);
+        } else if (ios) {
+            t.setBackground(on ? Theme.rect(Theme.IOS_BLUE, dp(16)) : Theme.frost(Theme.IOS_FILL, dp(16), 1));
+            t.setTextColor(0xFFFFFFFF);
         } else {
             if (on) t.setBackgroundResource(R.drawable.bg_chip_on);
             else t.setBackground(new GlassPanel(t, dp(22)));

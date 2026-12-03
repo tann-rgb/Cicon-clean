@@ -58,4 +58,8 @@
     <string name="theme_to_glass">Ganti ke tema Kaca (liquid glass)</string>
     <string name="bg_solid">Bawaan Pixel (warna polos)</string>
     <string name="blur_title">Intensitas blur</string>
+    <string name="theme_pick">Ganti tema…</string>
+    <string name="theme_glass">Kaca (liquid glass)</string>
+    <string name="theme_pixel">Pixel (expressive)</string>
+    <string name="theme_ios">Blur</string>
 </resources>
