@@ -90,7 +90,8 @@ public class GlassButton extends FrameLayout {
             c.drawCircle(W / 2f, H / 2f, r - dm, base);
             base.setStyle(Paint.Style.STROKE);
             base.setStrokeWidth(dm);
-            base.setColor(Theme.IOS_STROKE);
+            base.setStrokeWidth(press > 0.5f ? 2 * dm : dm);
+            base.setColor(press > 0.5f ? Theme.IOS_ACCENT : Theme.IOS_STROKE);
             c.drawCircle(W / 2f, H / 2f, r - dm, base);
             base.setStyle(Paint.Style.FILL);
             return;

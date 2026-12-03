@@ -27,9 +27,12 @@ final class Theme {
     }
 
     static final int IOS_BLUE = 0xFF0A84FF;
-    static final int IOS_FILL = 0x2EFFFFFF;
-    static final int IOS_HI = 0x40FFFFFF;
-    static final int IOS_STROKE = 0x40FFFFFF;
+    static final int IOS_FILL = 0x59121214;      // kaca asap gelap
+    static final int IOS_DARK = 0x99000000;      // kapsul sorotan: lebih gelap dari bar
+    static final int IOS_HI = 0x8C000000;
+    static final int IOS_STROKE = 0x33FFFFFF;
+    static final int IOS_ACCENT = 0xFFFFD60A;    // warna aksen (kuning seperti contoh)
+    static final int ON_ACCENT = 0xFF1C1C1E;
 
     /** Panel buram ala iOS 16: putih tembus pandang tipis dengan garis tepi halus. */
     static GradientDrawable frost(int fill, float radiusPx, float strokePx) {

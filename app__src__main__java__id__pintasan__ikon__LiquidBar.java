@@ -309,9 +309,9 @@ public class LiquidBar extends FrameLayout {
             icons[i].setScaleX(s);
             icons[i].setScaleY(s);
             icons[i].setTranslationY(-1.5f * dm * p);
-            int off = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xB3FFFFFF : ICON_OFF);
-            int loff = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xB3FFFFFF : LABEL_OFF);
-            int on = pixel ? Theme.ON_PRIMARY_CONT : (ios ? Theme.IOS_BLUE : BLUE);
+            int off = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xCCFFFFFF : ICON_OFF);
+            int loff = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xCCFFFFFF : LABEL_OFF);
+            int on = pixel ? Theme.ON_PRIMARY_CONT : (ios ? Theme.IOS_ACCENT : BLUE);
             icons[i].setColorFilter((Integer) ev.evaluate(p, off, on));
             labels[i].setTextColor((Integer) ev.evaluate(p, loff, on));
         }
@@ -444,10 +444,17 @@ public class LiquidBar extends FrameLayout {
             float ww = lw * (1f + 0.07f * lpress);
             float top = (H - hh) / 2f, left = lcx - ww / 2f;
             if (ios) {
-                // sorotan iOS: kapsul putih lembut tanpa cahaya biru
-                pixelPaint.setColor(0x3DFFFFFF);
+                // sorotan: kapsul gelap (lebih gelap dari bar) dengan garis tepi tipis
+                pixelPaint.setStyle(Paint.Style.FILL);
+                pixelPaint.setColor(Theme.IOS_DARK);
                 pr.set(left, top, left + ww, top + hh);
                 c.drawRoundRect(pr, hh / 2f, hh / 2f, pixelPaint);
+                pixelPaint.setStyle(Paint.Style.STROKE);
+                pixelPaint.setStrokeWidth(dm);
+                pixelPaint.setColor(0x40FFFFFF);
+                pr.inset(dm / 2f, dm / 2f);
+                c.drawRoundRect(pr, hh / 2f, hh / 2f, pixelPaint);
+                pixelPaint.setStyle(Paint.Style.FILL);
                 return;
             }
             if (pixel) {

@@ -253,21 +253,22 @@ public class MainActivity extends Activity {
 
     /** Tema iOS 16: panel buram putih tipis, sorotan kapsul putih, aksen biru sistem. */
     private void applyIosPanels() {
-        float r = dp(18);
         searchBar.setBackground(Theme.frost(Theme.IOS_FILL, dp(22), 1));
-        iconsMsg.setBackground(Theme.frost(Theme.IOS_FILL, r, 1));
-        galleryPreview.setBackground(Theme.frost(Theme.IOS_FILL, r, 1));
+        iconsMsg.setBackground(Theme.frost(Theme.IOS_FILL, dp(18), 1));
+        galleryPreview.setBackground(Theme.frost(Theme.IOS_FILL, dp(18), 1));
+        search.setHintTextColor(0xB3FFFFFF);
+        search.setTextColor(0xFFFFFFFF);
         View b1 = findViewById(R.id.btnBg);
         b1.setBackground(Theme.frost(Theme.IOS_FILL, dp(20), 1));
         ((ImageView) b1).setColorFilter(0xFFFFFFFF);
         langBtn.setBackground(Theme.frost(Theme.IOS_FILL, dp(20), 1));
-        langBtn.setTextColor(0xFFFFFFFF);
+        langBtn.setTextColor(Theme.IOS_ACCENT);
         for (int id : new int[]{R.id.btnGalleryPick, R.id.btnGalleryRemoveBg,
                 R.id.btnGalleryUse, R.id.btnGalleryWeb}) {
             TextView b = findViewById(id);
             boolean main = id == R.id.btnGalleryPick;
-            b.setBackground(main ? Theme.rect(Theme.IOS_BLUE, dp(14)) : Theme.frost(Theme.IOS_FILL, dp(14), 1));
-            b.setTextColor(0xFFFFFFFF);
+            b.setBackground(main ? Theme.rect(Theme.IOS_ACCENT, dp(14)) : Theme.frost(Theme.IOS_FILL, dp(14), 1));
+            b.setTextColor(main ? Theme.ON_ACCENT : 0xFFFFFFFF);
         }
         bar.setIos(true);
         searchBtn.setIos(true);
@@ -801,8 +802,8 @@ public class MainActivity extends Activity {
             t.setBackground(Theme.rect(on ? Theme.PRIMARY : Theme.SECONDARY_CONT, dp(16)));
             t.setTextColor(on ? Theme.ON_PRIMARY : Theme.ON_SECONDARY_CONT);
         } else if (ios) {
-            t.setBackground(on ? Theme.rect(Theme.IOS_BLUE, dp(16)) : Theme.frost(Theme.IOS_FILL, dp(16), 1));
-            t.setTextColor(0xFFFFFFFF);
+            t.setBackground(on ? Theme.frost(Theme.IOS_DARK, dp(16), 1) : Theme.frost(Theme.IOS_FILL, dp(16), 1));
+            t.setTextColor(on ? Theme.IOS_ACCENT : 0xFFFFFFFF);
         } else {
             if (on) t.setBackgroundResource(R.drawable.bg_chip_on);
             else t.setBackground(new GlassPanel(t, dp(22)));
