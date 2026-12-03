@@ -19,11 +19,12 @@ final class Refraction {
     private static final String SRC =
             "uniform shader img;\n"
             + "uniform float4 box;\n"
+            + "uniform float rad;\n"
             + "half4 main(float2 fc) {\n"
             + "  float2 hs = box.zw * 0.5;\n"
             + "  float2 c = box.xy + hs;\n"
             + "  float2 p = fc - c;\n"
-            + "  float r = hs.y;\n"
+            + "  float r = rad;\n"
             + "  float2 q = abs(p) - (hs - float2(r));\n"
             + "  float d = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;\n"
             + "  float depth = clamp(-d / r, 0.0, 1.0);\n"
@@ -56,14 +57,20 @@ final class Refraction {
     }
 
     void draw(Canvas c, float l, float t, float w, float h) {
+        draw(c, l, t, w, h, h / 2f, 0f, 0f);
+    }
+
+    /** rad = radius sudut; offX/offY = posisi view di dalam jendela (agar cocok dengan potret latar layar penuh). */
+    void draw(Canvas c, float l, float t, float w, float h, float rad, float offX, float offY) {
         if (!ready) return;
-        float r = h / 2f;
+        float r = Math.min(rad, Math.min(w, h) / 2f);
         m.setScale(1f / scale, 1f / scale);
+        m.postTranslate(-offX, -offY);
         if (Build.VERSION.SDK_INT >= 33) {
             try {
                 bs.setLocalMatrix(m);
                 if (agsl == null) agsl = Api33.create(bs);
-                Api33.update(agsl, bs, l, t, w, h);
+                Api33.update(agsl, bs, l, t, w, h, r);
                 paint.setShader(agsl);
                 c.drawRoundRect(l, t, l + w, t + h, r, r, paint);
                 return;
@@ -83,10 +90,11 @@ final class Refraction {
             return rt;
         }
 
-        static void update(Shader s, BitmapShader bs, float l, float t, float w, float h) {
+        static void update(Shader s, BitmapShader bs, float l, float t, float w, float h, float rad) {
             RuntimeShader rt = (RuntimeShader) s;
             rt.setInputShader("img", bs);
             rt.setFloatUniform("box", l, t, w, h);
+            rt.setFloatUniform("rad", rad);
         }
     }
 }

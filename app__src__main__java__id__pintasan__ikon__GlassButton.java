@@ -19,6 +19,9 @@ public class GlassButton extends FrameLayout {
     private final ImageView icon;
     private float press;
     private boolean pixel;
+    private final Refraction refr = new Refraction();
+    private final int[] loc = new int[2], dl = new int[2];
+    private int ver = -1;
     private ValueAnimator pressAnim;
 
     public GlassButton(Context c, AttributeSet a) {
@@ -28,6 +31,7 @@ public class GlassButton extends FrameLayout {
         setWillNotDraw(false);
         setClickable(true);
         setFocusable(true);
+        Backdrop.register(this);
         icon = new ImageView(c);
         icon.setColorFilter(0xFFFFFFFF);
         addView(icon, new LayoutParams(Math.round(26 * dm), Math.round(26 * dm), Gravity.CENTER));
@@ -83,6 +87,15 @@ public class GlassButton extends FrameLayout {
         }
         base.setColor(0x4D0B0F1A);
         c.drawCircle(W / 2f, H / 2f, r - dm, base);
+        if (Backdrop.bmp != null) {
+            if (ver != Backdrop.version) {
+                refr.setSnapshot(Backdrop.bmp, Backdrop.SCALE);
+                ver = Backdrop.version;
+            }
+            getLocationInWindow(loc);
+            getRootView().getLocationInWindow(dl);
+            refr.draw(c, dm, dm, W - 2 * dm, H - 2 * dm, r - dm, loc[0] - dl[0], loc[1] - dl[1]);
+        }
         glass.draw(c, dm, dm, W - dm, H - dm, r - dm, 0.9f, press);
     }
 }

@@ -218,8 +218,40 @@ public class MainActivity extends Activity {
 
     /* ---------- Tema Pixel ---------- */
 
+    /** Tema Kaca: panel-panel memakai kaca dengan refraksi. */
+    private void applyGlassPanels() {
+        searchBar.setBackground(new GlassPanel(searchBar, dp(22)));
+        iconsMsg.setBackground(new GlassPanel(iconsMsg, dp(22)));
+        galleryPreview.setBackground(new GlassPanel(galleryPreview, dp(22)));
+        View b1 = findViewById(R.id.btnBg);
+        b1.setBackground(new GlassPanel(b1, dp(22)));
+        langBtn.setBackground(new GlassPanel(langBtn, dp(22)));
+        for (int id : new int[]{R.id.btnGalleryRemoveBg, R.id.btnGalleryUse, R.id.btnGalleryWeb}) {
+            View b = findViewById(id);
+            b.setBackground(new GlassPanel(b, dp(22)));
+        }
+        getWindow().getDecorView().post(this::refreshBackdrop);
+    }
+
+    private final Runnable backdropTick = new Runnable() {
+        @Override public void run() {
+            refreshBackdrop();
+            getWindow().getDecorView().postDelayed(this, 500);
+        }
+    };
+
+    private void refreshBackdrop() {
+        if (!pixel) Backdrop.capture(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        getWindow().getDecorView().removeCallbacks(backdropTick);
+    }
+
     private void applyTheme() {
-        if (!pixel) return;
+        if (!pixel) { applyGlassPanels(); return; }
         searchBar.setBackground(Theme.rect(Theme.CONTAINER_HI, dp(28)));
         iconsMsg.setBackground(Theme.rect(Theme.CONTAINER, dp(28)));
         galleryPreview.setBackground(Theme.rect(Theme.CONTAINER, dp(32)));
@@ -267,6 +299,10 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         applyBlur();
+        if (!pixel) {
+            getWindow().getDecorView().removeCallbacks(backdropTick);
+            getWindow().getDecorView().postDelayed(backdropTick, 300);
+        }
     }
 
     @Override
@@ -735,7 +771,8 @@ public class MainActivity extends Activity {
             t.setBackground(Theme.rect(on ? Theme.PRIMARY : Theme.SECONDARY_CONT, dp(16)));
             t.setTextColor(on ? Theme.ON_PRIMARY : Theme.ON_SECONDARY_CONT);
         } else {
-            t.setBackgroundResource(on ? R.drawable.bg_chip_on : R.drawable.bg_chip);
+            if (on) t.setBackgroundResource(R.drawable.bg_chip_on);
+            else t.setBackground(new GlassPanel(t, dp(22)));
             t.setTextColor(on ? getColor(R.color.on_accent) : getColor(R.color.text));
         }
         if (on) t.setTypeface(null, Typeface.BOLD);
