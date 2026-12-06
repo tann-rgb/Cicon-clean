@@ -891,6 +891,67 @@ public class MainActivity extends Activity {
 
     /* ---------- Dialog edit: pilihan ikon langsung tampil ---------- */
 
+    private static final int[] TINTS = {0xFFE8B84A, 0xFFFF8A4C, 0xFFFF6B6B, 0xFFFF8AC4, 0xFFB68CFF,
+            0xFF6AA8FF, 0xFF55D6E0, 0xFF7BD88F, 0xFFBFC5D2};
+
+    /** Baris pilihan warna (tinted) di bawah baris pack: "Asli" lalu lingkaran-lingkaran warna. */
+    private void addTintRow(LinearLayout after, int[] tint, Runnable apply) {
+        ViewGroup root = (ViewGroup) after.getParent();
+        TextView label = new TextView(this);
+        label.setText(R.string.tint_label);
+        label.setTextSize(11);
+        label.setTextColor(getColor(R.color.muted));
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
+        ll.topMargin = dp(10);
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(6), 0, dp(2));
+        hs.addView(row);
+        View[] dots = new View[TINTS.length + 1];
+        Runnable mark = () -> {
+            for (int i = 0; i < dots.length; i++) {
+                int col = i == 0 ? 0 : TINTS[i - 1];
+                boolean on = tint[0] == col;
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                g.setColor(i == 0 ? 0x33FFFFFF : col);
+                g.setStroke(dp(on ? 3 : 1), on ? 0xFFFFFFFF : 0x66FFFFFF);
+                dots[i].setBackground(g);
+            }
+        };
+        for (int i = 0; i < dots.length; i++) {
+            final int col = i == 0 ? 0 : TINTS[i - 1];
+            View d;
+            if (i == 0) {
+                TextView t = new TextView(this);
+                t.setText("\u2715");
+                t.setTextColor(0xFFFFFFFF);
+                t.setTextSize(13);
+                t.setGravity(Gravity.CENTER);
+                t.setContentDescription(getString(R.string.tint_none));
+                d = t;
+            } else {
+                d = new View(this);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(32), dp(32));
+            lp.setMargins(0, 0, dp(10), 0);
+            row.addView(d, lp);
+            dots[i] = d;
+            d.setOnClickListener(x -> {
+                tint[0] = col;
+                mark.run();
+                apply.run();
+            });
+        }
+        mark.run();
+        int at = root.indexOfChild(after) + 1;
+        root.addView(label, at, ll);
+        root.addView(hs, at + 1, new LinearLayout.LayoutParams(-1, -2));
+    }
+
     private void showEdit(AppItem it, Bitmap preset) {
         View v = getLayoutInflater().inflate(R.layout.dialog_edit, null);
         ImageView preview = v.findViewById(R.id.preview);
@@ -904,7 +965,14 @@ public class MainActivity extends Activity {
         name.setText(it.label);
         Bitmap[] chosen = {preset != null ? preset : IconPack.toBitmap(iconFor(it), ICON_PX)};
         preview.setImageBitmap(chosen[0]);
-        Consumer<Bitmap> setIcon = bmp -> { chosen[0] = bmp; preview.setImageBitmap(bmp); };
+        final Bitmap[] raw = {chosen[0]};      // ikon asli (belum diwarnai)
+        final int[] tint = {0};                // 0 = tanpa warna
+        Runnable applyTint = () -> {
+            chosen[0] = tint[0] == 0 ? raw[0] : Tint.apply(raw[0], tint[0]);
+            preview.setImageBitmap(chosen[0]);
+        };
+        Consumer<Bitmap> setIcon = bmp -> { raw[0] = bmp; applyTint.run(); };
+        addTintRow(chips, tint, applyTint);
         final Bitmap[] before = {null};
         // memilih ikon baru membatalkan status "latar dihapus"
         Consumer<Bitmap> pick = bmp -> {
@@ -919,11 +987,11 @@ public class MainActivity extends Activity {
                 btnRemoveBg.setText(R.string.remove_bg);
                 return;
             }
-            Bitmap nb = BgRemover.remove(chosen[0]);
+            Bitmap nb = BgRemover.remove(raw[0]);
             if (nb == null) {
                 Toast.makeText(this, R.string.bg_remove_failed, Toast.LENGTH_LONG).show();
             } else {
-                before[0] = chosen[0];
+                before[0] = raw[0];
                 setIcon.accept(nb);
                 btnRemoveBg.setText(R.string.restore_bg);
             }
