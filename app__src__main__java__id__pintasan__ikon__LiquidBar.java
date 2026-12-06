@@ -31,8 +31,8 @@ public class LiquidBar extends FrameLayout {
     public interface Listener { void onSelect(int index); }
 
     private static final int BLUE = 0xFF4DA3FF;
-    private static final int ICON_OFF = 0x99FFFFFF;
-    private static final int LABEL_OFF = 0x99FFFFFF;
+    private static final int ICON_OFF = 0xE6FFFFFF;
+    private static final int LABEL_OFF = 0xCCC8D1E3;
     private boolean pixel, ios;
     private final Refraction refr = new Refraction();
     private android.graphics.Bitmap snap;
@@ -310,8 +310,8 @@ public class LiquidBar extends FrameLayout {
             icons[i].setScaleX(s);
             icons[i].setScaleY(s);
             icons[i].setTranslationY(-1.5f * dm * p);
-            int off = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0x99FFFFFF : ICON_OFF);
-            int loff = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0x99FFFFFF : LABEL_OFF);
+            int off = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xCCFFFFFF : ICON_OFF);
+            int loff = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xCCFFFFFF : LABEL_OFF);
             int on = pixel ? Theme.ON_PRIMARY_CONT : Theme.IOS_ACCENT;
             icons[i].setColorFilter((Integer) ev.evaluate(p, off, on));
             labels[i].setTextColor((Integer) ev.evaluate(p, loff, on));
@@ -462,4 +462,4 @@ public class LiquidBar extends FrameLayout {
             glass.draw(c, left, top, left + ww, top + hh, hh / 2f, 0.6f, lpress);
         }
     }
-}
+                                      }
