@@ -26,6 +26,7 @@ final class Backdrop {
     static final float SCALE = 0.3f;
     static int version;
     static boolean capturing;
+    static String error;
     static Bitmap blurBmp;
     static float blurScale = 1f;
     private static final ArrayList<WeakReference<View>> hosts = new ArrayList<>();
@@ -66,17 +67,25 @@ final class Backdrop {
             c.scale(SCALE, SCALE);
             int[] dl = new int[2], l = new int[2];
             decor.getLocationInWindow(dl);
-            int[] ids = {R.id.bgImage, R.id.scrim, R.id.aurora1, R.id.aurora2, R.id.aurora3};
+            int[] layers = {R.id.bgImage, R.id.scrim, R.id.aurora1, R.id.aurora2, R.id.aurora3};
+            int[] ids = layers;
             if (frostPct > 0) {
                 // tema Blur: seluruh isi layar ikut dipotret (daftar yang bergulir di bawah panel), kecuali panel itu sendiri
                 float[] old = new float[hide.length];
                 for (int i = 0; i < hide.length; i++) { old[i] = hide[i].getAlpha(); hide[i].setAlpha(0f); }
                 capturing = true;
-                try { decor.draw(c); } finally {
+                try { decor.draw(c); } catch (Throwable t) { error = String.valueOf(t); } finally {
                     capturing = false;
                     for (int i = 0; i < hide.length; i++) hide[i].setAlpha(old[i]);
                 }
-                ids = new int[0];
+                if (hasContent(bmp)) {
+                    ids = new int[0];
+                } else {
+                    // cadangan: gambar lapisan latar dan halaman satu per satu
+                    bmp.eraseColor(0);
+                    ids = new int[]{R.id.bgImage, R.id.scrim, R.id.aurora1, R.id.aurora2, R.id.aurora3,
+                            R.id.pageApps, R.id.pageIcons, R.id.pageGallery};
+                }
             }
             for (int id : ids) {
                 View v = a.findViewById(id);
@@ -106,6 +115,17 @@ final class Backdrop {
                 View h = it.next().get();
                 if (h == null) it.remove(); else h.invalidate();
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable t) {
+            error = String.valueOf(t);
+        }
+    }
+
+    private static boolean hasContent(Bitmap b) {
+        for (int i = 1; i < 6; i++) {
+            for (int j = 1; j < 6; j++) {
+                if ((b.getPixel(b.getWidth() * i / 6, b.getHeight() * j / 6) >>> 24) > 8) return true;
+            }
+        }
+        return false;
     }
 }

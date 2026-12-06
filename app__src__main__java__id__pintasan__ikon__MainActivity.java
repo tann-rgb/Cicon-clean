@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
     private final View[] pages = new View[3];
     private LiquidBar bar;
     private GlassButton searchBtn;
-    private boolean pixel, ios;
+    private boolean pixel, ios, errShown;
     private final List<Animator> aurora = new ArrayList<>();
     private int tabIndex = 1; // 0 = Ikon, 1 = App, 2 = Galeri
     private View scrim;
@@ -247,6 +247,10 @@ public class MainActivity extends Activity {
         if (ios) {
             Backdrop.capture(this, Math.max(1, blurPct()), searchBar, (View) bar.getParent(),
                     findViewById(R.id.btnBg), langBtn);
+            if (Backdrop.error != null && !errShown) {
+                errShown = true;
+                Toast.makeText(this, "Blur: " + Backdrop.error, Toast.LENGTH_LONG).show();
+            }
         } else {
             Backdrop.capture(this, 0);
         }

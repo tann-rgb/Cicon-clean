@@ -33,7 +33,8 @@ final class FrostPanel extends Drawable {
         float rad = Math.min(radius, Math.min(w, h) / 2f);
         Backdrop.drawFrost(c, host, b.left, b.top, b.right, b.bottom, rad, p);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(fill);
+        // kalau blur belum tersedia, isian dipekatkan agar teks tetap terbaca
+        p.setColor(Backdrop.blurBmp == null ? ((fill & 0x00FFFFFF) | 0xB8000000) : fill);
         c.drawRoundRect(b.left, b.top, b.right, b.bottom, rad, rad, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(dm);
