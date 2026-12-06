@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
     private final View[] pages = new View[3];
     private LiquidBar bar;
     private GlassButton searchBtn;
-    private boolean pixel, ios, errShown;
+    private boolean pixel;
     private final List<Animator> aurora = new ArrayList<>();
     private int tabIndex = 1; // 0 = Ikon, 1 = App, 2 = Galeri
     private View scrim;
@@ -129,7 +129,6 @@ public class MainActivity extends Activity {
         tabIndex = b != null ? b.getInt("tab", 1) : 1;
 
         pixel = Theme.isPixel(this);
-        ios = Theme.isIos(this);
         scrim = findViewById(R.id.scrim);
         applyBackground();
         findViewById(R.id.btnBg).setOnClickListener(v -> chooseBackground());
@@ -238,22 +237,12 @@ public class MainActivity extends Activity {
     private final Runnable backdropTick = new Runnable() {
         @Override public void run() {
             refreshBackdrop();
-            getWindow().getDecorView().postDelayed(this, ios ? 250 : 500);
+            getWindow().getDecorView().postDelayed(this, 500);
         }
     };
 
     private void refreshBackdrop() {
-        if (pixel) return;
-        if (ios) {
-            Backdrop.capture(this, Math.max(1, blurPct()), searchBar, (View) bar.getParent(),
-                    findViewById(R.id.btnBg), langBtn);
-            if (Backdrop.error != null && !errShown) {
-                errShown = true;
-                Toast.makeText(this, "Blur: " + Backdrop.error, Toast.LENGTH_LONG).show();
-            }
-        } else {
-            Backdrop.capture(this, 0);
-        }
+        if (!pixel) Backdrop.capture(this, 0);
     }
 
     @Override
@@ -262,55 +251,7 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().removeCallbacks(backdropTick);
     }
 
-    /** Tema iOS 16: panel buram putih tipis, sorotan kapsul putih, aksen biru sistem. */
-    private void applyIosPanels() {
-        searchBar.setBackground(new FrostPanel(searchBar, dp(22), Theme.IOS_FILL));
-        iconsMsg.setBackground(new FrostPanel(iconsMsg, dp(18), Theme.IOS_FILL));
-        galleryPreview.setBackground(new FrostPanel(galleryPreview, dp(18), Theme.IOS_FILL));
-        search.setHintTextColor(0xB3FFFFFF);
-        search.setTextColor(0xFFFFFFFF);
-        View b1 = findViewById(R.id.btnBg);
-        b1.setBackground(new FrostPanel(b1, dp(20), Theme.IOS_FILL));
-        ((ImageView) b1).setColorFilter(0xFFFFFFFF);
-        langBtn.setBackground(new FrostPanel(langBtn, dp(20), Theme.IOS_FILL));
-        langBtn.setTextColor(Theme.IOS_ACCENT);
-        for (int id : new int[]{R.id.btnGalleryPick, R.id.btnGalleryRemoveBg,
-                R.id.btnGalleryUse, R.id.btnGalleryWeb}) {
-            TextView b = findViewById(id);
-            boolean main = id == R.id.btnGalleryPick;
-            b.setBackground(main ? Theme.rect(Theme.IOS_ACCENT, dp(14)) : new FrostPanel(b, dp(14), Theme.IOS_FILL));
-            b.setTextColor(main ? Theme.ON_ACCENT : 0xFFFFFFFF);
-        }
-        getWindow().getDecorView().postDelayed(this::overlapContent, 150);
-        bar.setIos(true);
-        searchBtn.setIos(true);
-    }
-
-    /** Tema Blur: daftar memanjang sampai ke bawah, bergulir di belakang panel buram (seperti iOS). */
-    private void overlapContent() {
-        View row = (View) bar.getParent();
-        if (searchBar.getTop() <= 0 || row.getBottom() <= 0) {
-            getWindow().getDecorView().postDelayed(this::overlapContent, 150);
-            return;
-        }
-        int ov = row.getBottom() - searchBar.getTop() + dp(12);
-        View frame = (View) findViewById(R.id.pageApps).getParent();
-        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) frame.getLayoutParams();
-        lp.bottomMargin = -ov;
-        frame.setLayoutParams(lp);
-        ListView list = findViewById(R.id.list);
-        list.setClipToPadding(false);
-        list.setPadding(0, 0, 0, ov + dp(8));
-        iconGrid.setClipToPadding(false);
-        iconGrid.setPadding(0, 0, 0, ov + dp(8));
-        ScrollView sv = findViewById(R.id.pageGallery);
-        sv.setClipToPadding(false);
-        sv.setPadding(0, 0, 0, ov);
-        refreshBackdrop();
-    }
-
     private void applyTheme() {
-        if (ios) { applyIosPanels(); return; }
         if (!pixel) { applyGlassPanels(); return; }
         searchBar.setBackground(Theme.rect(Theme.CONTAINER_HI, dp(28)));
         iconsMsg.setBackground(Theme.rect(Theme.CONTAINER, dp(28)));
@@ -383,7 +324,7 @@ public class MainActivity extends Activity {
     private int blurPct() {
         SharedPreferences sp = getPrefs();
         if (sp.contains("blur")) return sp.getInt("blur", 60);
-        return "image".equals(bgMode) ? 0 : (ios ? 80 : 60);
+        return "image".equals(bgMode) ? 0 : 60;
     }
 
     private void applyBlur() {
@@ -406,7 +347,6 @@ public class MainActivity extends Activity {
             else a = 1f;
         } else if ("image".equals(bgMode)) a = 0.40f;
         else if (custom) a = 0.18f;
-        else if (ios && "default".equals(bgMode)) a = blur ? 0.38f : 0.85f;
         else if ("none".equals(bgMode)) a = blur ? 0.30f : 0.60f;
         else a = blur ? 0.5f : 0.93f;
         scrim.setAlpha(a);
@@ -415,8 +355,8 @@ public class MainActivity extends Activity {
     /* ---------- Ganti latar belakang ---------- */
 
     private void chooseTheme() {
-        String[] names = {getString(R.string.theme_glass), getString(R.string.theme_pixel), getString(R.string.theme_ios)};
-        String[] keys = {"glass", "pixel", "ios"};
+        String[] names = {getString(R.string.theme_glass), getString(R.string.theme_pixel)};
+        String[] keys = {"glass", "pixel"};
         new GlassBuilder(this).setTitle(R.string.theme_title)
                 .setItems(names, (d, which) -> {
                     getPrefs().edit().putString("theme", keys[which]).apply();
@@ -837,9 +777,6 @@ public class MainActivity extends Activity {
         if (pixel) {
             t.setBackground(Theme.rect(on ? Theme.PRIMARY : Theme.SECONDARY_CONT, dp(16)));
             t.setTextColor(on ? Theme.ON_PRIMARY : Theme.ON_SECONDARY_CONT);
-        } else if (ios) {
-            t.setBackground(new FrostPanel(t, dp(16), on ? Theme.IOS_DARK : Theme.IOS_FILL));
-            t.setTextColor(on ? Theme.IOS_ACCENT : 0xFFFFFFFF);
         } else {
             if (on) t.setBackgroundResource(R.drawable.bg_chip_on);
             else t.setBackground(new GlassPanel(t, dp(22)));

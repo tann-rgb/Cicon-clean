@@ -31,9 +31,9 @@ public class LiquidBar extends FrameLayout {
     public interface Listener { void onSelect(int index); }
 
     private static final int BLUE = 0xFF4DA3FF;
-    private static final int ICON_OFF = 0xE6FFFFFF;
-    private static final int LABEL_OFF = 0xCCC8D1E3;
-    private boolean pixel, ios;
+    private static final int ICON_OFF = 0x99FFFFFF;
+    private static final int LABEL_OFF = 0x99FFFFFF;
+    private boolean pixel;
     private final Refraction refr = new Refraction();
     private android.graphics.Bitmap snap;
     private boolean capturing;
@@ -77,13 +77,6 @@ public class LiquidBar extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(padX(), 0, padX(), 0);
         addView(row, new LayoutParams(-1, -1));
-    }
-
-    public void setIos(boolean on) {
-        ios = on;
-        applyVisuals();
-        invalidate();
-        lensView.invalidate();
     }
 
     public void setPixel(boolean on) {
@@ -310,8 +303,8 @@ public class LiquidBar extends FrameLayout {
             icons[i].setScaleX(s);
             icons[i].setScaleY(s);
             icons[i].setTranslationY(-1.5f * dm * p);
-            int off = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xCCFFFFFF : ICON_OFF);
-            int loff = pixel ? Theme.ON_SURFACE_VAR : (ios ? 0xCCFFFFFF : LABEL_OFF);
+            int off = pixel ? Theme.ON_SURFACE_VAR : ICON_OFF;
+            int loff = pixel ? Theme.ON_SURFACE_VAR : LABEL_OFF;
             int on = pixel ? Theme.ON_PRIMARY_CONT : Theme.IOS_ACCENT;
             icons[i].setColorFilter((Integer) ev.evaluate(p, off, on));
             labels[i].setTextColor((Integer) ev.evaluate(p, loff, on));
@@ -335,7 +328,7 @@ public class LiquidBar extends FrameLayout {
     }
 
     private void captureBackdrop() {
-        if (pixel || ios || getWidth() == 0 || getHeight() == 0 || capturing) return;
+        if (pixel || getWidth() == 0 || getHeight() == 0 || capturing) return;
         try {
             float s = 0.5f;
             int bw = Math.max(1, Math.round(getWidth() * s)), bh = Math.max(1, Math.round(getHeight() * s));
@@ -367,19 +360,6 @@ public class LiquidBar extends FrameLayout {
     @Override
     protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight();
-        if (ios) {
-            rect.set(dm, dm, W - dm, H - dm);
-            Backdrop.drawFrost(c, this, dm, dm, W - dm, H - dm, H / 2f, basePaint);
-            basePaint.setStyle(Paint.Style.FILL);
-            basePaint.setColor(Theme.IOS_FILL);
-            c.drawRoundRect(rect, H / 2f, H / 2f, basePaint);
-            basePaint.setStyle(Paint.Style.STROKE);
-            basePaint.setStrokeWidth(dm);
-            basePaint.setColor(Theme.IOS_STROKE);
-            c.drawRoundRect(rect, H / 2f, H / 2f, basePaint);
-            basePaint.setStyle(Paint.Style.FILL);
-            return;
-        }
         if (pixel) {
             rect.set(0, 0, W, H);
             basePaint.setColor(Theme.CONTAINER_HI);
@@ -445,7 +425,6 @@ public class LiquidBar extends FrameLayout {
             float hh = (H - 10 * dm) * (1f - lsq) * (1f + 0.08f * lpress);
             float ww = lw * (1f + 0.07f * lpress);
             float top = (H - hh) / 2f, left = lcx - ww / 2f;
-            if (ios) return; // tema Blur: tanpa kapsul sorotan, tab aktif hanya ditandai warna
             if (pixel) {
                 pixelPaint.setColor(Theme.PRIMARY_CONT);
                 pr.set(left, top, left + ww, top + hh);
@@ -462,4 +441,4 @@ public class LiquidBar extends FrameLayout {
             glass.draw(c, left, top, left + ww, top + hh, hh / 2f, 0.6f, lpress);
         }
     }
-                                      }
+}

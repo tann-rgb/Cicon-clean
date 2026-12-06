@@ -22,10 +22,6 @@ final class Theme {
         return "pixel".equals(c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getString("theme", "glass"));
     }
 
-    static boolean isIos(Context c) {
-        return "ios".equals(c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getString("theme", "glass"));
-    }
-
     static final int IOS_BLUE = 0xFF0A84FF;
     static final int IOS_FILL = 0x59121214;      // kaca asap gelap
     static final int IOS_DARK = 0x99000000;      // kapsul sorotan: lebih gelap dari bar

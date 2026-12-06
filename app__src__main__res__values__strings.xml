@@ -61,7 +61,6 @@
     <string name="theme_pick">Ganti tema…</string>
     <string name="theme_glass">Kaca (liquid glass)</string>
     <string name="theme_pixel">Pixel (expressive)</string>
-    <string name="theme_ios">Blur</string>
     <string name="tint_label">Warna ikon (tinted)</string>
     <string name="tint_none">Asli</string>
 </resources>

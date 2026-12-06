@@ -7,8 +7,8 @@ android {
         applicationId "id.pintasan.ikon"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 200
+        versionName "2.00"
     }
     buildTypes {
         release { minifyEnabled false }

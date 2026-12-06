@@ -18,7 +18,7 @@ public class GlassButton extends FrameLayout {
     private final Paint base = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final ImageView icon;
     private float press;
-    private boolean pixel, ios;
+    private boolean pixel;
     private final Refraction refr = new Refraction();
     private final int[] loc = new int[2], dl = new int[2];
     private int ver = -1;
@@ -35,12 +35,6 @@ public class GlassButton extends FrameLayout {
         icon = new ImageView(c);
         icon.setColorFilter(0xFFFFFFFF);
         addView(icon, new LayoutParams(Math.round(26 * dm), Math.round(26 * dm), Gravity.CENTER));
-    }
-
-    public void setIos(boolean on) {
-        ios = on;
-        if (on) icon.setColorFilter(0xFFFFFFFF);
-        invalidate();
     }
 
     public void setPixel(boolean on) {
@@ -84,19 +78,6 @@ public class GlassButton extends FrameLayout {
     protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight();
         float r = Math.min(W, H) / 2f;
-        if (ios) {
-            Backdrop.drawFrost(c, this, dm, dm, W - dm, H - dm, r - dm, base);
-            base.setStyle(Paint.Style.FILL);
-            base.setColor(press > 0.5f ? Theme.IOS_HI : Theme.IOS_FILL);
-            c.drawCircle(W / 2f, H / 2f, r - dm, base);
-            base.setStyle(Paint.Style.STROKE);
-            base.setStrokeWidth(dm);
-            base.setStrokeWidth(press > 0.5f ? 2 * dm : dm);
-            base.setColor(press > 0.5f ? Theme.IOS_ACCENT : Theme.IOS_STROKE);
-            c.drawCircle(W / 2f, H / 2f, r - dm, base);
-            base.setStyle(Paint.Style.FILL);
-            return;
-        }
         if (pixel) {
             // bentuk kotak membulat yang berubah jadi bulat penuh saat ditekan
             float rad = 24 * dm + (r - 24 * dm) * press;
